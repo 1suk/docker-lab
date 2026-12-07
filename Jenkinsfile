@@ -104,13 +104,13 @@ pipeline {
             }
         }
 
-      stage('Deploy') {
-        steps {
-            withCredentials([
-            usernamePassword(
-                credentialsId: 'dockerhub-credentials',
-                usernameVariable: 'DOCKERHUB_USERNAME',
-                passwordVariable: 'DOCKERHUB_TOKEN'
+        stage('Deploy') {
+            steps {
+                withCredentials([
+                    usernamePassword(
+                    credentialsId: 'dockerhub-credentials',
+                    username    Variable: 'DOCKERHUB_USERNAME',
+                    passwordVariable: 'DOCKERHUB_TOKEN'
             )
         ]) {
             sh '''
@@ -146,6 +146,34 @@ pipeline {
                 echo "Deployment commands completed"
             '''
         }
+    }
+}
+
+    stage('Verify') {
+    steps {
+        sh '''
+            set -e
+
+            echo "===== HTTP Smoke Test ====="
+
+            docker run --rm \
+                --network "${DEPLOY_PROJECT}_default" \
+                curlimages/curl \
+                --fail \
+                --silent \
+                --show-error \
+                --retry 5 \
+                --retry-delay 2 \
+                --retry-connrefused \
+                --max-time 10 \
+                http://web:80/ > response.html
+
+            cat response.html
+
+            grep -Fq "Jenkins CI/CD Deployment" response.html
+
+            echo "HTTP Smoke Test Passed!"
+        '''
     }
 }
     }
