@@ -104,8 +104,29 @@ pipeline {
             }
         }
 
+        stage('Save Previous Image') {
+            steps {
+                script {
+                    env.PREVIOUS_IMAGE = sh(
+                        script: '''
+                            docker inspect \
+                                --format '{{.Config.Image}}' \
+                                "${DEPLOY_PROJECT}-web-1"
+                        ''',
+                        returnStdout: true
+                    ).trim()
+
+                    echo "Previous Image: ${env.PREVIOUS_IMAGE}"
+                }
+            }
+        }
+
         stage('Deploy') {
             steps {
+                script {
+                    env.DEPLOY_STARTED = 'true'
+                }
+
                 withCredentials([
                     usernamePassword(
                     credentialsId: 'dockerhub-credentials',
@@ -190,6 +211,44 @@ pipeline {
 
         failure {
             echo 'Pipeline Failed!'
+
+            script {
+                if (env.DEPLOY_STARTED == 'true' &&
+                    env.PREVIOUS_IMAGE?.trim()) {
+
+                    echo '===== Rollback Start ====='
+                    echo "Rollback Image: ${env.PREVIOUS_IMAGE}"
+
+                    sh '''
+                        set -e
+
+                        export IMAGE_TAG="${PREVIOUS_IMAGE##*:}"
+
+                        docker compose -p "$DEPLOY_PROJECT" \
+                            up -d --no-deps --pull never web
+
+                        docker compose -p "$DEPLOY_PROJECT" ps web
+
+                        echo "===== Rollback HTTP Check ====="
+
+                        docker run --rm \
+                            --network "${DEPLOY_PROJECT}_default" \
+                            curlimages/curl \
+                            --fail \
+                            --silent \
+                            --show-error \
+                            --retry 5 \
+                            --retry-delay 2 \
+                            --retry-connrefused \
+                            --max-time 10 \
+                            http://web:80/
+
+                        echo "Rollback Success!"
+                    '''
+                } else {
+                    echo 'Rollback not required.'
+                }
+            }
         }
     }
 }
