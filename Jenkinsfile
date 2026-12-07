@@ -9,54 +9,65 @@ pipeline {
     options {
         disableConcurrentBuilds()
         timeout(time: 10, unit: 'MINUTES')
+        skipDefaultCheckout(true)
     }
 
     stages {
+        stage('Checkout') {
+            steps {
+                echo '===== GitHub Checkout ====='
+
+                checkout scm
+
+                sh '''
+                    git log -1 --oneline
+                    git rev-parse HEAD
+                    ls -al
+                '''
+            }
+        }
+
         stage('Environment Check') {
             steps {
+                echo '===== Environment Check ====='
+
                 sh '''
                     whoami
                     pwd
-                    docker --version
+                    git --version
+                    docker version
+                    docker compose version
                 '''
             }
         }
 
-        stage('Image Information') {
+        stage('Test') {
             steps {
-                echo "Build Number: ${env.BUILD_NUMBER}"
-                echo "Image Name: ${env.IMAGE_NAME}"
-                echo "Image Tag: ${env.IMAGE_TAG}"
+                echo '===== Project Validation ====='
 
                 sh '''
-                    echo "Full Image: $IMAGE_NAME:$IMAGE_TAG"
+                    set -e
+
+                    echo "Checking Dockerfile"
+                    test -s nginx/Dockerfile
+
+                    echo "Checking HTML"
+                    test -s nginx/index.html
+
+                    echo "Checking Compose File"
+                    test -s compose.yaml
+
+                    echo "Checking Compose Configuration"
+                    docker compose -f compose.yaml config -q
+
+                    echo "All validation tests passed!"
                 '''
-            }
-        }
-
-        stage('Credentials Check') {
-            steps {
-                withCredentials([
-                    usernamePassword(
-                        credentialsId: 'dockerhub-credentials',
-                        usernameVariable: 'DOCKERHUB_USERNAME',
-                        passwordVariable: 'DOCKERHUB_TOKEN'
-                    )
-                ]) {
-                    sh '''
-                        set +x
-
-                        test -n "$DOCKERHUB_USERNAME"
-                        test -n "$DOCKERHUB_TOKEN"
-
-                        echo "Credentials binding success"
-                    '''
-                }
             }
         }
 
         stage('Build') {
             steps {
+                echo "Target Image: ${env.IMAGE_NAME}:${env.IMAGE_TAG}"
                 echo 'Docker Build simulation'
             }
         }
