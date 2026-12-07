@@ -1,6 +1,6 @@
 services:
   web:
-    image: 1suk/docker-lab:1.1
+    image: 1suk/docker-lab:${IMAGE_TAG:-1.1}
     ports:
       - "127.0.0.1:${WEB_PORT:-8085}:80"
 

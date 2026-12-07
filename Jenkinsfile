@@ -98,11 +98,50 @@ pipeline {
             }
         }
 
-        stage('Deploy') {
-            steps {
-                echo 'Deploy simulation'
-            }
+      stage('Deploy') {
+    steps {
+        withCredentials([
+            usernamePassword(
+                credentialsId: 'dockerhub-credentials',
+                usernameVariable: 'DOCKERHUB_USERNAME',
+                passwordVariable: 'DOCKERHUB_TOKEN'
+            )
+        ]) {
+            sh '''
+                set +x
+                set -e
+
+                DOCKER_CONFIG="$(mktemp -d)"
+                export DOCKER_CONFIG
+
+                trap 'rm -rf "$DOCKER_CONFIG"' EXIT
+
+                printf '%s' "$DOCKERHUB_TOKEN" | docker login \
+                    -u "$DOCKERHUB_USERNAME" \
+                    --password-stdin
+
+                echo "===== Deployment Image ====="
+                echo "$IMAGE_NAME:$IMAGE_TAG"
+
+                echo "===== Compose Configuration ====="
+                docker compose -p "$DEPLOY_PROJECT" config -q
+
+                echo "===== Docker Compose Pull ====="
+                docker compose -p "$DEPLOY_PROJECT" pull web
+
+                echo "===== Docker Compose Up ====="
+                docker compose -p "$DEPLOY_PROJECT" up -d --no-deps web
+
+                echo "===== Deployment Status ====="
+                docker compose -p "$DEPLOY_PROJECT" ps web
+
+                docker logout
+
+                echo "Deployment commands completed"
+            '''
         }
+    }
+}
     }
 
     post {
