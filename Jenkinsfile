@@ -15,22 +15,17 @@ pipeline {
     stages {
         stage('Checkout') {
             steps {
-                echo '===== GitHub Checkout ====='
-
                 checkout scm
 
                 sh '''
                     git log -1 --oneline
                     git rev-parse HEAD
-                    ls -al
                 '''
             }
         }
 
         stage('Environment Check') {
             steps {
-                echo '===== Environment Check ====='
-
                 sh '''
                     whoami
                     pwd
@@ -43,21 +38,13 @@ pipeline {
 
         stage('Test') {
             steps {
-                echo '===== Project Validation ====='
-
                 sh '''
                     set -e
 
-                    echo "Checking Dockerfile"
                     test -s nginx/Dockerfile
-
-                    echo "Checking HTML"
                     test -s nginx/index.html
-
-                    echo "Checking Compose File"
                     test -s compose.yaml
 
-                    echo "Checking Compose Configuration"
                     docker compose -f compose.yaml config -q
 
                     echo "All validation tests passed!"
@@ -67,8 +54,47 @@ pipeline {
 
         stage('Build') {
             steps {
-                echo "Target Image: ${env.IMAGE_NAME}:${env.IMAGE_TAG}"
-                echo 'Docker Build simulation'
+                sh '''
+                    set -e
+
+                    docker build -t "$IMAGE_NAME:$IMAGE_TAG" ./nginx
+
+                    docker image inspect "$IMAGE_NAME:$IMAGE_TAG" > /dev/null
+
+                    echo "Image Build Success"
+                '''
+            }
+        }
+
+        stage('Push') {
+            steps {
+                withCredentials([
+                    usernamePassword(
+                        credentialsId: 'dockerhub-credentials',
+                        usernameVariable: 'DOCKERHUB_USERNAME',
+                        passwordVariable: 'DOCKERHUB_TOKEN'
+                    )
+                ]) {
+                    sh '''
+                        set +x
+                        set -e
+
+                        DOCKER_CONFIG="$(mktemp -d)"
+                        export DOCKER_CONFIG
+
+                        trap 'rm -rf "$DOCKER_CONFIG"' EXIT
+
+                        printf '%s' "$DOCKERHUB_TOKEN" | docker login \
+                            -u "$DOCKERHUB_USERNAME" \
+                            --password-stdin
+
+                        docker push "$IMAGE_NAME:$IMAGE_TAG"
+
+                        docker logout
+
+                        echo "Image Push Success"
+                    '''
+                }
             }
         }
 
@@ -86,6 +112,7 @@ pipeline {
 
         success {
             echo 'Pipeline Success!'
+            echo "Image: ${env.IMAGE_NAME}:${env.IMAGE_TAG}"
         }
 
         failure {
