@@ -170,7 +170,7 @@ pipeline {
 
             cat response.html
 
-            grep -Fq "Jenkins CI/CD Deployment" response.html
+            grep -Fq "GitHub Push Auto Deployment" response.html
 
             echo "HTTP Smoke Test Passed!"
         '''
@@ -193,5 +193,3 @@ pipeline {
         }
     }
 }
-
-
