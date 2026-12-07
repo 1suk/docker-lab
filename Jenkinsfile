@@ -60,7 +60,6 @@ pipeline {
                 echo 'Docker Build simulation'
             }
         }
-}
 
         stage('Deploy') {
             steps {
