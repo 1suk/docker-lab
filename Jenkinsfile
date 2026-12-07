@@ -4,6 +4,8 @@ pipeline {
     environment {
         IMAGE_NAME = '1suk/docker-lab'
         IMAGE_TAG = "pipeline-${env.BUILD_NUMBER}"
+        DEPLOY_PROJECT = 'docker-lab'
+        WEB_PORT = '8085'
     }
 
     options {
@@ -99,8 +101,8 @@ pipeline {
         }
 
       stage('Deploy') {
-    steps {
-        withCredentials([
+        steps {
+            withCredentials([
             usernamePassword(
                 credentialsId: 'dockerhub-credentials',
                 usernameVariable: 'DOCKERHUB_USERNAME',
