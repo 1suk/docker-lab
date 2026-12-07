@@ -58,7 +58,6 @@ pipeline {
         stage('Build') {
             steps {
                 echo 'Docker Build simulation'
-                sh 'exit 1'
             }
         }
 }
