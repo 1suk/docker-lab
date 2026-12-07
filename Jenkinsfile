@@ -113,7 +113,7 @@ pipeline {
                     passwordVariable: 'DOCKERHUB_TOKEN'
             )
         ]) {
-            sh '''
+                    sh '''
                 set +x
                 set -e
 
@@ -145,13 +145,13 @@ pipeline {
 
                 echo "Deployment commands completed"
             '''
+                }
+            }
         }
-    }
-}
 
-    stage('Verify') {
-    steps {
-        sh '''
+        stage('Verify') {
+            steps {
+                sh '''
             set -e
 
             echo "===== HTTP Smoke Test ====="
@@ -174,8 +174,8 @@ pipeline {
 
             echo "HTTP Smoke Test Passed!"
         '''
-    }
-}
+            }
+        }
     }
 
     post {
@@ -193,3 +193,5 @@ pipeline {
         }
     }
 }
+
+
