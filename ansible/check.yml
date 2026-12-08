@@ -1,0 +1,20 @@
+- name: Check Jenkins Ansible environment
+  hosts: localhost
+  gather_facts: false
+
+  tasks:
+    - name: Check Ansible connection
+      ansible.builtin.ping:
+
+    - name: Check Docker Engine
+      ansible.builtin.command: docker info
+      changed_when: false
+
+    - name: Check Docker Compose
+      ansible.builtin.command: docker compose version
+      changed_when: false
+      register: compose_result
+
+    - name: Print Docker Compose version
+      ansible.builtin.debug:
+        msg: "{{ compose_result.stdout }}"

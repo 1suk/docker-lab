@@ -42,6 +42,12 @@ pipeline {
             }
         }
 
+        stage('Ansible Check') {
+            steps {
+                sh 'ansible-playbook -i ansible/inventory.yml ansible/check.yml'
+            }
+        }
+
         stage('Test') {
             steps {
                 sh '''
@@ -215,7 +221,6 @@ pipeline {
             script {
                 if (env.DEPLOY_STARTED == 'true' &&
                     env.PREVIOUS_IMAGE?.trim()) {
-
                     echo '===== Rollback Start ====='
                     echo "Rollback Image: ${env.PREVIOUS_IMAGE}"
 
