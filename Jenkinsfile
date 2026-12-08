@@ -134,14 +134,14 @@ pipeline {
                 }
 
                 withCredentials([
-                    usernamePassword(
-                    credentialsId: 'dockerhub-credentials',
-                    usernameVariable: 'DOCKERHUB_USERNAME',
-                    passwordVariable: 'DOCKERHUB_TOKEN'
+                usernamePassword(
+                credentialsId: 'dockerhub-credentials',
+                usernameVariable: 'DOCKERHUB_USERNAME',
+                passwordVariable: 'DOCKERHUB_TOKEN'
             )
         ]) {
                     sh '''
-                set +x
+                    set +x
                 set -e
 
                 DOCKER_CONFIG="$(mktemp -d)"
@@ -159,11 +159,13 @@ pipeline {
                 echo "===== Compose Configuration ====="
                 docker compose -p "$DEPLOY_PROJECT" config -q
 
-                echo "===== Docker Compose Pull ====="
-                docker compose -p "$DEPLOY_PROJECT" pull web
-
-                echo "===== Docker Compose Up ====="
-                docker compose -p "$DEPLOY_PROJECT" up -d --no-deps web
+                echo "===== Ansible Deployment ====="
+                ansible-playbook \
+                    -i ansible/inventory.yml \
+                    ansible/deploy.yml \
+                    -e "image_name=$IMAGE_NAME" \
+                    -e "image_tag=$IMAGE_TAG" \
+                    -e "deploy_project=$DEPLOY_PROJECT"
 
                 echo "===== Deployment Status ====="
                 docker compose -p "$DEPLOY_PROJECT" ps web

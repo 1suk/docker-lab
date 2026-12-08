@@ -1,0 +1,28 @@
+- name: Deploy Docker application
+  hosts: localhost
+  gather_facts: false
+
+  environment:
+    IMAGE_NAME: "{{ image_name }}"
+    IMAGE_TAG: "{{ image_tag }}"
+    DOCKER_CONFIG: "{{ lookup('ansible.builtin.env', 'DOCKER_CONFIG') }}"
+
+  tasks:
+    - name: Pull Docker image
+      community.docker.docker_compose_v2_pull:
+        project_src: "{{ playbook_dir }}/.."
+        project_name: "{{ deploy_project }}"
+        services:
+          - web
+        include_deps: false
+
+    - name: Deploy Docker container
+      community.docker.docker_compose_v2:
+        project_src: "{{ playbook_dir }}/.."
+        project_name: "{{ deploy_project }}"
+        services:
+          - web
+        state: present
+        dependencies: false
+        build: never
+        pull: never
